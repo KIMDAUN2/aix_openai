@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        function fbtn(){                          // 전송 버튼을 누르면 실행
+            let bfile = $('#bfile')[0].files[0];   // 선택한 파일
+            if(!bfile){                         
+                alert('이미지를 첨부해 주세요.');
+                return;
+            }
+
+            // 이미지를 base64 글자로 변환
+            let reader = new FileReader();         // 파일 내용을 읽는 브라우저 내장 객체를 만듬
+            reader.readAsDataURL(bfile);
+            reader.onload = function(){  
+                $('#preview').attr('src', reader.result);   
+                $('#preview').show();                                 
+                $('#txt').text('이미지 분석중...');   // 변환이 끝나면 실행
+
+                //ajax사용
+                $.ajax({
+                    url:'/board/bopenAi/',                     //요청을 보낼 링크주소
+                    type:'post',                               //get,post
+                    headers:{'X-CSRFToken':'{{csrf_token}}'},  //csrf_token 보안토큰
+                    data:{'image':reader.result},              //보내는 데이터,변환한 base64문자열
+                    dataType:'json',                           //리턴타입:json
+                    success:function(data){                    //리턴받는데이터 data
+                        console.log(data);
+                        $('#txt').html(data.result.replaceAll('\n','<br>'));
+                    },
+                    error:function(){
+                        alert('실패');
+                    }
+                });
+            };
+        }
+    </script>
+</head>
+<body>
+    <h1>게시판</h1>
+    <div>
+        <input type='file' name='bfile' id='bfile'>
+        <br>
+        <input type='button' onclick='fbtn()' value='전송'>
+    </div>
+    <img id='preview' style='max-width:400px; display:none;'>  
+    <div id='txt'>[ open ai 글을 등록하면 됨. ]</div>
+</body>
+</html>
